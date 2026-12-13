@@ -16,6 +16,7 @@ task.spawn(function()
     local logs = {}
     local gui, panel, output, statusLabel, startButton
     local scanAccumulator = 0
+    local humanoidConnection = nil
 
     local function disconnectAll()
         for _, connection in ipairs(connections) do
@@ -66,14 +67,19 @@ task.spawn(function()
     end
 
     local function watchHumanoid(character)
-        local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+        if humanoidConnection then
+            pcall(function() humanoidConnection:Disconnect() end)
+            humanoidConnection = nil
+        end
+        if not character or LP.Character ~= character then return end
+        local humanoid = character:FindFirstChildOfClass("Humanoid")
         if not humanoid then
             humanoid = character and character:WaitForChild("Humanoid", 8)
         end
-        if not humanoid or not running then return end
+        if not humanoid or not running or LP.Character ~= character then return end
         local previous = humanoid.Health
-        table.insert(connections, humanoid.HealthChanged:Connect(function(health)
-            if not running then return end
+        humanoidConnection = humanoid.HealthChanged:Connect(function(health)
+            if not running or LP.Character ~= character or not humanoid.Parent then return end
             local delta = health - previous
             if delta < -0.01 then
                 addLog(string.format("LOCAL DAMAGE: -%.1f health (%.1f remaining)", -delta, health), Color3.fromRGB(255, 105, 105))
@@ -81,7 +87,7 @@ task.spawn(function()
                 addLog(string.format("LOCAL HEAL: +%.1f health (%.1f total)", delta, health), Color3.fromRGB(105, 235, 155))
             end
             previous = health
-        end))
+        end)
         addLog("Monitoring local Humanoid health.", Color3.fromRGB(115, 190, 255))
     end
 
@@ -172,6 +178,10 @@ task.spawn(function()
     local function stop()
         running = false
         disconnectAll()
+        if humanoidConnection then
+            pcall(function() humanoidConnection:Disconnect() end)
+            humanoidConnection = nil
+        end
         if startButton then startButton.Text = "START SCAN" end
         setStatus("STOPPED", Color3.fromRGB(235, 155, 110))
         addLog("Scanner stopped.", Color3.fromRGB(170, 180, 195))
@@ -186,8 +196,18 @@ task.spawn(function()
         addLog("Scanner started. Range: " .. RANGE .. " studs.", Color3.fromRGB(105, 235, 155))
         watchHumanoid(getCharacter())
         table.insert(connections, LP.CharacterAdded:Connect(function(character)
+            if humanoidConnection then
+                pcall(function() humanoidConnection:Disconnect() end)
+                humanoidConnection = nil
+            end
             task.wait(0.5)
-            if running then watchHumanoid(character) end
+            if running and LP.Character == character then watchHumanoid(character) end
+        end))
+        table.insert(connections, LP.CharacterRemoving:Connect(function(character)
+            if LP.Character == character and humanoidConnection then
+                pcall(function() humanoidConnection:Disconnect() end)
+                humanoidConnection = nil
+            end
         end))
         scanAccumulator = 0
         table.insert(connections, RunService.Heartbeat:Connect(function(dt)
