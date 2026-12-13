@@ -1993,7 +1993,8 @@
 			local v0 = v
 			local off = hrp.Position - sw.anchor
 			local d = off.Magnitude
-			local out = off.Unit
+			-- A character can briefly cross the anchor itself; zero.Unit is not a safe rope direction.
+			local out = d > 0.001 and off.Unit or UP
 			local rollGoal = 0
 
 			-- steering: bend the speed you have toward the stick (no free energy), plus a gentle push
