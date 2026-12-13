@@ -26,6 +26,8 @@ task.spawn(function()
 		friends[p] = false
 		task.spawn(function() -- IsFriendsWith is a web call: never block on it
 			local ok, res = pcall(function() return LP:IsFriendsWith(p.UserId) end)
+			-- A friend lookup may finish after the player has already left.
+			if p.Parent ~= Players then return end
 			if ok and res then
 				friends[p] = true
 				if marks[p] then marks[p].OutlineColor = FRIEND_COLOR end
