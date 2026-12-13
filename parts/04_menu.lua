@@ -32,6 +32,7 @@ do
 	local panel = new("Frame", gui, { Size = UDim2.fromOffset(370, 440), Position = UDim2.fromOffset(12, 68),
 		BackgroundColor3 = Color3.fromRGB(15, 15, 17), BorderSizePixel = 1,
 		BorderColor3 = Color3.fromRGB(55, 55, 60), Active = true })
+	local panelScale = new("UIScale", panel, { Scale = 1 })
 	local bar = new("Frame", panel, { Size = UDim2.new(1, 0, 0, 22), BackgroundColor3 = Color3.fromRGB(28, 28, 32), Active = true })
 	local title = text("TextLabel", bar, "spiderman", UDim2.new(1, -45, 1, 0), UDim2.fromOffset(8, 0))
 	title.TextXAlignment = Enum.TextXAlignment.Left
@@ -133,13 +134,18 @@ do
 		local camera = workspace.CurrentCamera
 		local viewport = camera and camera.ViewportSize or Vector2.new(800, 600)
 		local inset = UIS:GetGuiInset()
-		local panelW = math.max(260, math.min(370, viewport.X - 16))
-		local panelH = math.max(220, math.min(440, viewport.Y - inset.Y - 16))
-		local compact = panelW < 340
+		-- Keep the same layout and visual style, but scale the whole interface down
+		-- on touch-sized screens instead of letting the fixed-pixel menu dominate.
+		local scale = viewport.X <= 360 and 0.72 or (viewport.X <= 430 and 0.78 or (viewport.X <= 600 and 0.86 or 1))
+		panelScale.Scale = scale
+		local panelW = math.max(220, math.min(370, (viewport.X - 16) / scale))
+		local panelH = math.max(220, math.min(440, (viewport.Y - inset.Y - 16) / scale))
+		local renderedW, renderedH = panelW * scale, panelH * scale
+		local compact = viewport.X < 600 or panelW < 340
 		local railW = compact and 60 or 78
 		panel.Size = UDim2.fromOffset(panelW, small and 22 or panelH)
-		local px = math.clamp(panel.Position.X.Offset, 8, math.max(8, viewport.X - panelW - 8))
-		local py = math.clamp(panel.Position.Y.Offset, inset.Y + 8, math.max(inset.Y + 8, viewport.Y - panelH - 8))
+		local px = math.clamp(panel.Position.X.Offset, 8, math.max(8, viewport.X - renderedW - 8))
+		local py = math.clamp(panel.Position.Y.Offset, inset.Y + 8, math.max(inset.Y + 8, viewport.Y - renderedH - 8))
 		panel.Position = UDim2.fromOffset(px, py)
 		navRail.Size = UDim2.new(0, railW, 1, -50)
 		tabRow.Size = UDim2.new(0, railW - 6, 0, 144)
@@ -150,11 +156,14 @@ do
 		end
 		navDivider.Position = UDim2.fromOffset(railW, 50)
 		if fxPanel and fxPanel.Parent then
-			local fw = math.min(190, viewport.X - 16)
-			local fh = math.min(262, viewport.Y - inset.Y - 16)
-			local fx = px + panelW + 8
-			if fx + fw > viewport.X - 8 then fx = math.max(8, viewport.X - fw - 8) end
-			local fy = math.clamp(py + 28, inset.Y + 8, math.max(inset.Y + 8, viewport.Y - fh - 8))
+			local fxScale = fxPanel:FindFirstChildOfClass("UIScale")
+			if fxScale then fxScale.Scale = scale end
+			local fw = math.min(190, (viewport.X - 16) / scale)
+			local fh = math.min(262, (viewport.Y - inset.Y - 16) / scale)
+			local renderedFxW = fw * scale
+			local fx = px + renderedW + 8
+			if fx + renderedFxW > viewport.X - 8 then fx = math.max(8, viewport.X - renderedFxW - 8) end
+			local fy = math.clamp(py + 28 * scale, inset.Y + 8, math.max(inset.Y + 8, viewport.Y - fh * scale - 8))
 			fxPanel.Size = UDim2.fromOffset(fw, fh)
 			fxPanel.Position = UDim2.fromOffset(fx, fy)
 		end
@@ -322,6 +331,7 @@ do
 		fxPanel = new("Frame", gui, { Size = UDim2.fromOffset(190, 262),
 			Position = UDim2.new(panel.Position.X.Scale, panel.Position.X.Offset + 380, panel.Position.Y.Scale, panel.Position.Y.Offset),
 			BackgroundColor3 = Color3.fromRGB(15, 15, 17), BorderSizePixel = 1, BorderColor3 = Color3.fromRGB(55, 55, 60), Active = true })
+		new("UIScale", fxPanel, { Scale = panelScale.Scale })
 		fitPanel()
 		local fbar = new("Frame", fxPanel, { Size = UDim2.new(1, 0, 0, 22), BackgroundColor3 = Color3.fromRGB(28, 28, 32), Active = true })
 		local ftitle = text("TextLabel", fbar, "vfx options", UDim2.new(1, -30, 1, 0), UDim2.fromOffset(8, 0))
