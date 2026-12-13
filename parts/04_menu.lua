@@ -24,7 +24,7 @@ do
 	local close = text("TextButton", bar, "X", UDim2.fromOffset(20, 22), UDim2.new(1, -20, 0, 0))
 	-- ===== tabs: move / look / sense =====
 	local TABS = { "move", "look", "sense", "extra" }
-	local TAB_H = { move = 274, look = 200, sense = 80, extra = 248 } -- content height of each tab (below the tab row)
+	local TAB_H = { move = 274, look = 200, sense = 80, extra = 276 } -- content height of each tab (below the tab row)
 	local ON_COL, TAB_OFF, TAB_ON = Color3.fromRGB(120, 230, 130), Color3.fromRGB(22, 22, 26), Color3.fromRGB(40, 40, 46)
 	local tabRow = new("Frame", panel, { Size = UDim2.new(1, 0, 0, 24), Position = UDim2.fromOffset(0, 22), BackgroundTransparency = 1 })
 	local tabFrames, tabBtns = {}, {}
@@ -95,6 +95,7 @@ do
 	local ceilingIdleBtn = row(ex, 140)
 	local hudBtn = row(ex, 168)
 	local blendBtn = row(ex, 196)
+	local perchMarkBtn = row(ex, 224)
 
 	-- tab: sense (spidersense ESP)
 	local sn = tabFrames.sense
@@ -164,6 +165,7 @@ do
 		setRow(impactBtn, "web surface impacts", "webImpact"); setRow(webLineBtn, "animated web lines", "animatedWebLines")
 		setRow(wallIdleBtn, "wall idle", "wallIdle"); setRow(ceilingIdleBtn, "ceiling idle", "ceilingIdle")
 		setRow(hudBtn, "spider-man HUD", "spiderHud"); setRow(blendBtn, "animation blending", "animBlend")
+		setRow(perchMarkBtn, "mark perch points", "markPerchPoints")
 		pcall(function() writefile("spiderman_cfg.json", game:GetService("HttpService"):JSONEncode(cfg)) end)
 	end
 	local function lift(step)
@@ -318,6 +320,7 @@ do
 	ceilingIdleBtn.Activated:Connect(function() toggleExtra("ceilingIdle") end)
 	hudBtn.Activated:Connect(function() toggleExtra("spiderHud"); if _G.SpiderHudSet then _G.SpiderHudSet(cfg.spiderHud) end end)
 	blendBtn.Activated:Connect(function() toggleExtra("animBlend") end)
+	perchMarkBtn.Activated:Connect(function() toggleExtra("markPerchPoints") end)
 	airBtn.Activated:Connect(function() cfg.airswing = not cfg.airswing draw() end)
 	zipBtn.Activated:Connect(function() cfg.doubleTapZip = not cfg.doubleTapZip draw() end)
 	swingBtn.Activated:Connect(function() cfg.webSwing = not cfg.webSwing draw() end)
