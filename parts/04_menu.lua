@@ -236,12 +236,12 @@ do
 			setReach(input.Position.X)
 		end
 	end)
-	UIS.InputChanged:Connect(function(input)
+	trackedInputChanged:Connect(function(input)
 		if sdrag and (input == sdrag or input.UserInputType == Enum.UserInputType.MouseMovement) then
 			setReach(input.Position.X)
 		end
 	end)
-	UIS.InputEnded:Connect(function(input)
+	trackedInputEnded:Connect(function(input)
 		if sdrag and (input == sdrag or input.UserInputType == Enum.UserInputType.MouseButton1) then
 			sdrag = nil
 			draw()
@@ -259,13 +259,13 @@ do
 	}
 	cfg.fx = cfg.fx or {}
 	local fdrag, ffrom, fstart
-	UIS.InputChanged:Connect(function(input)
+	trackedInputChanged:Connect(function(input)
 		if fdrag and fxPanel and (input == fdrag or input.UserInputType == Enum.UserInputType.MouseMovement) then
 			local d = input.Position - ffrom
 			fxPanel.Position = UDim2.new(fstart.X.Scale, fstart.X.Offset + d.X, fstart.Y.Scale, fstart.Y.Offset + d.Y)
 		end
 	end)
-	UIS.InputEnded:Connect(function(input)
+	trackedInputEnded:Connect(function(input)
 		if input == fdrag or input.UserInputType == Enum.UserInputType.MouseButton1 then fdrag = nil end
 	end)
 	local function openFx()
