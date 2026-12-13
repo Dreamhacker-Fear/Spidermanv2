@@ -13,6 +13,7 @@ local FILES = {
     "09_spider_hud.lua",
     "10_damage_scanner.lua",
     "11_photo_mode.lua",
+    "12_traversal_trials.lua",
 }
 
 if not game:IsLoaded() then game.Loaded:Wait() end
