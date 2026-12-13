@@ -41,7 +41,7 @@ do
 	local TAB_H = { move = 274, look = 200, sense = 80, extra = 332 } -- content height of each tab (below the tab row)
 	local ON_COL, TAB_OFF, TAB_ON = Color3.fromRGB(120, 230, 130), Color3.fromRGB(22, 22, 26), Color3.fromRGB(40, 40, 46)
 	local navRail = new("Frame", panel, { Size = UDim2.new(0, 78, 1, -50), Position = UDim2.fromOffset(0, 50), BackgroundColor3 = Color3.fromRGB(19, 19, 22) })
-	new("Frame", panel, { Size = UDim2.new(0, 1, 1, -50), Position = UDim2.fromOffset(78, 50), BackgroundColor3 = Color3.fromRGB(45, 45, 50) })
+	local navDivider = new("Frame", panel, { Size = UDim2.new(0, 1, 1, -50), Position = UDim2.fromOffset(78, 50), BackgroundColor3 = Color3.fromRGB(45, 45, 50) })
 	local tabRow = new("Frame", panel, { Size = UDim2.new(0, 72, 0, 144), Position = UDim2.fromOffset(3, 56), BackgroundTransparency = 1 })
 	local tabFrames, tabBtns = {}, {}
 	for i, name in ipairs(TABS) do
@@ -148,11 +148,7 @@ do
 			tabFrames[name].Position = UDim2.fromOffset(railW + 6, 50)
 			tabFrames[name].Size = UDim2.new(1, -railW - 12, 1, -58)
 		end
-		local divider = panel:FindFirstChildOfClass("Frame")
-		if divider and divider ~= navRail and divider ~= bar then
-			-- The first thin divider is the direct child at the navigation edge.
-			if divider.Size.X.Offset == 1 then divider.Position = UDim2.fromOffset(railW, 50) end
-		end
+		navDivider.Position = UDim2.fromOffset(railW, 50)
 		if fxPanel and fxPanel.Parent then
 			local fw = math.min(190, viewport.X - 16)
 			local fh = math.min(262, viewport.Y - inset.Y - 16)
@@ -326,6 +322,7 @@ do
 		fxPanel = new("Frame", gui, { Size = UDim2.fromOffset(190, 262),
 			Position = UDim2.new(panel.Position.X.Scale, panel.Position.X.Offset + 380, panel.Position.Y.Scale, panel.Position.Y.Offset),
 			BackgroundColor3 = Color3.fromRGB(15, 15, 17), BorderSizePixel = 1, BorderColor3 = Color3.fromRGB(55, 55, 60), Active = true })
+		fitPanel()
 		local fbar = new("Frame", fxPanel, { Size = UDim2.new(1, 0, 0, 22), BackgroundColor3 = Color3.fromRGB(28, 28, 32), Active = true })
 		local ftitle = text("TextLabel", fbar, "vfx options", UDim2.new(1, -30, 1, 0), UDim2.fromOffset(8, 0))
 		ftitle.TextXAlignment = Enum.TextXAlignment.Left
