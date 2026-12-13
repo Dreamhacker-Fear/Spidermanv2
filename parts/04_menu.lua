@@ -29,27 +29,26 @@ do
 			Font = Enum.Font.Code, TextSize = 14, TextColor3 = grey })
 	end
 
-	local panel = new("Frame", gui, { Size = UDim2.fromOffset(370, 440), Position = UDim2.fromOffset(12, 68),
+	-- Rebuilt on the original compact menu footprint and horizontal tab layout.
+	-- Content scrolls inside the original-sized window instead of enlarging the window.
+	local panel = new("Frame", gui, { Size = UDim2.fromOffset(190, 320), Position = UDim2.fromOffset(12, 68),
 		BackgroundColor3 = Color3.fromRGB(15, 15, 17), BorderSizePixel = 1,
 		BorderColor3 = Color3.fromRGB(55, 55, 60), Active = true })
-	local panelScale = new("UIScale", panel, { Scale = 1 })
 	local bar = new("Frame", panel, { Size = UDim2.new(1, 0, 0, 22), BackgroundColor3 = Color3.fromRGB(28, 28, 32), Active = true })
 	local title = text("TextLabel", bar, "spiderman", UDim2.new(1, -45, 1, 0), UDim2.fromOffset(8, 0))
 	title.TextXAlignment = Enum.TextXAlignment.Left
 	local close = text("TextButton", bar, "X", UDim2.fromOffset(20, 22), UDim2.new(1, -20, 0, 0))
-	-- ===== tabs: move / look / sense =====
+	-- Original horizontal tabs, with scrollable content for the newer options.
 	local TABS = { "move", "look", "sense", "extra" }
-	local TAB_H = { move = 274, look = 200, sense = 80, extra = 332 } -- content height of each tab (below the tab row)
+	local TAB_H = { move = 274, look = 200, sense = 80, extra = 332 }
 	local ON_COL, TAB_OFF, TAB_ON = Color3.fromRGB(120, 230, 130), Color3.fromRGB(22, 22, 26), Color3.fromRGB(40, 40, 46)
-	local navRail = new("Frame", panel, { Size = UDim2.new(0, 78, 1, -50), Position = UDim2.fromOffset(0, 50), BackgroundColor3 = Color3.fromRGB(19, 19, 22) })
-	local navDivider = new("Frame", panel, { Size = UDim2.new(0, 1, 1, -50), Position = UDim2.fromOffset(78, 50), BackgroundColor3 = Color3.fromRGB(45, 45, 50) })
-	local tabRow = new("Frame", panel, { Size = UDim2.new(0, 72, 0, 144), Position = UDim2.fromOffset(3, 56), BackgroundTransparency = 1 })
+	local tabRow = new("Frame", panel, { Size = UDim2.new(1, 0, 0, 24), Position = UDim2.fromOffset(0, 22), BackgroundTransparency = 1 })
 	local tabFrames, tabBtns = {}, {}
 	for i, name in ipairs(TABS) do
-		tabFrames[name] = new("ScrollingFrame", panel, { Size = UDim2.new(1, -90, 1, -58), Position = UDim2.fromOffset(84, 50),
+		tabFrames[name] = new("ScrollingFrame", panel, { Size = UDim2.new(1, 0, 1, -50), Position = UDim2.fromOffset(0, 50),
 			BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 3, ScrollBarImageColor3 = Color3.fromRGB(120, 230, 130),
 			ScrollingDirection = Enum.ScrollingDirection.Y, CanvasSize = UDim2.new(0, 0, 0, TAB_H[name]), Active = true, Visible = false })
-		tabBtns[name] = new("TextButton", tabRow, { Size = UDim2.new(1, -4, 0, 29), Position = UDim2.fromOffset(2, (i - 1) * 34),
+		tabBtns[name] = new("TextButton", tabRow, { Size = UDim2.new(1 / 4, -3, 1, -4), Position = UDim2.new((i - 1) / 4, 2, 0, 2),
 			Text = name, Font = Enum.Font.Code, TextSize = 14, TextColor3 = grey, BackgroundColor3 = TAB_OFF, AutoButtonColor = false })
 	end
 	local function row(parent, y, h)
@@ -134,45 +133,16 @@ do
 		local camera = workspace.CurrentCamera
 		local viewport = camera and camera.ViewportSize or Vector2.new(800, 600)
 		local inset = UIS:GetGuiInset()
-		-- Keep the same layout and visual style, but scale the whole interface down
-		-- on touch-sized screens instead of letting the fixed-pixel menu dominate.
-		-- Phones get a deliberately smaller footprint; landscape is constrained by height too.
-		-- Touch devices stay compact in both portrait and landscape; viewport width
-		-- alone is unreliable because landscape phones report a wide pixel size.
-		local phone = UIS.TouchEnabled
-		local scale
-		if phone then
-			scale = viewport.Y < 430 and 0.54 or (viewport.Y < 600 and 0.58 or 0.62)
-		else
-			scale = viewport.X <= 600 and 0.76 or 1
-		end
-		panelScale.Scale = scale
-		local panelW = math.max(220, math.min(370, (viewport.X - 16) / scale))
-		local panelH = math.max(220, math.min(440, (viewport.Y - inset.Y - 16) / scale))
-		local renderedW, renderedH = panelW * scale, panelH * scale
-		local compact = viewport.X < 600 or panelW < 340
-		local railW = compact and 60 or 78
-		panel.Size = UDim2.fromOffset(panelW, small and 22 or panelH)
-		local px = math.clamp(panel.Position.X.Offset, 8, math.max(8, viewport.X - renderedW - 8))
-		local py = math.clamp(panel.Position.Y.Offset, inset.Y + 8, math.max(inset.Y + 8, viewport.Y - renderedH - 8))
+		local panelW, panelH = 190, small and 22 or 320
+		local px = math.clamp(panel.Position.X.Offset, 8, math.max(8, viewport.X - panelW - 8))
+		local py = math.clamp(panel.Position.Y.Offset, inset.Y + 8, math.max(inset.Y + 8, viewport.Y - panelH - 8))
 		panel.Position = UDim2.fromOffset(px, py)
-		navRail.Size = UDim2.new(0, railW, 1, -50)
-		tabRow.Size = UDim2.new(0, railW - 6, 0, 144)
-		for _, name in ipairs(TABS) do
-			tabBtns[name].Size = UDim2.new(1, -4, 0, 29)
-			tabFrames[name].Position = UDim2.fromOffset(railW + 6, 50)
-			tabFrames[name].Size = UDim2.new(1, -railW - 12, 1, -58)
-		end
-		navDivider.Position = UDim2.fromOffset(railW, 50)
 		if fxPanel and fxPanel.Parent then
-			local fxScale = fxPanel:FindFirstChildOfClass("UIScale")
-			if fxScale then fxScale.Scale = scale end
-			local fw = math.min(190, (viewport.X - 16) / scale)
-			local fh = math.min(262, (viewport.Y - inset.Y - 16) / scale)
-			local renderedFxW = fw * scale
-			local fx = px + renderedW + 8
-			if fx + renderedFxW > viewport.X - 8 then fx = math.max(8, viewport.X - renderedFxW - 8) end
-			local fy = math.clamp(py + 28 * scale, inset.Y + 8, math.max(inset.Y + 8, viewport.Y - fh * scale - 8))
+			local fw = math.min(190, viewport.X - 16)
+			local fh = math.min(262, viewport.Y - inset.Y - 16)
+			local fx = px + panelW + 8
+			if fx + fw > viewport.X - 8 then fx = math.max(8, viewport.X - fw - 8) end
+			local fy = math.clamp(py + 28, inset.Y + 8, math.max(inset.Y + 8, viewport.Y - fh - 8))
 			fxPanel.Size = UDim2.fromOffset(fw, fh)
 			fxPanel.Position = UDim2.fromOffset(fx, fy)
 		end
@@ -338,9 +308,8 @@ do
 	local function openFx()
 		if fxPanel and fxPanel.Parent then fxPanel:Destroy() fxPanel = nil return end
 		fxPanel = new("Frame", gui, { Size = UDim2.fromOffset(190, 262),
-			Position = UDim2.new(panel.Position.X.Scale, panel.Position.X.Offset + 380, panel.Position.Y.Scale, panel.Position.Y.Offset),
+			Position = UDim2.new(0, panel.Position.X.Offset + 200, 0, panel.Position.Y.Offset),
 			BackgroundColor3 = Color3.fromRGB(15, 15, 17), BorderSizePixel = 1, BorderColor3 = Color3.fromRGB(55, 55, 60), Active = true })
-		new("UIScale", fxPanel, { Scale = panelScale.Scale })
 		fitPanel()
 		local fbar = new("Frame", fxPanel, { Size = UDim2.new(1, 0, 0, 22), BackgroundColor3 = Color3.fromRGB(28, 28, 32), Active = true })
 		local ftitle = text("TextLabel", fbar, "vfx options", UDim2.new(1, -30, 1, 0), UDim2.fromOffset(8, 0))
