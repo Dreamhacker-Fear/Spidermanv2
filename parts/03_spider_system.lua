@@ -98,20 +98,33 @@
 	local function loadInto(animator, name, id, looped, session)
 		if not id then return end
 		task.spawn(function()
+			if session ~= Spider.session or not animator.Parent then return end
 			local tr = applyId(animator, "rbxassetid://" .. tostring(id), looped)
 			if tr then
 				local waited = 0
-				while tr.Length == 0 and waited < 3 and session == Spider.session do
+				while tr.Length == 0 and waited < 3 and session == Spider.session and animator.Parent do
 					waited = waited + 0.1
 					task.wait(0.1)
 				end
-				if tr.Length > 0 then
-					if session == Spider.session then register(name, tr) end
+				-- A respawn can invalidate this load while the asset is still resolving.
+				-- Never leave a track from the previous character behind.
+				if session ~= Spider.session or not animator.Parent then
+					pcall(function() tr:Stop(0); tr:Destroy() end)
 					return
 				end
+				if tr.Length > 0 then
+					register(name, tr)
+					return
+				end
+				pcall(function() tr:Stop(0); tr:Destroy() end)
 			end
 			-- fallback: a catalog id is not always the animation asset id
+			if session ~= Spider.session or not animator.Parent then return end
 			local okG, objs = pcall(function() return game:GetObjects("rbxassetid://" .. tostring(id)) end)
+			if session ~= Spider.session or not animator.Parent then
+				if okG and objs then for _, stale in ipairs(objs) do pcall(function() stale:Destroy() end) end end
+				return
+			end
 			local obj = okG and objs and objs[1]
 			if obj and not (obj:IsA("Animation") or obj:IsA("KeyframeSequence")) then
 				obj = obj:FindFirstChildWhichIsA("Animation", true) or obj:FindFirstChildWhichIsA("KeyframeSequence", true)
@@ -127,11 +140,17 @@
 					if okR then newId = hash end
 				end
 			end
-			if newId and session == Spider.session then
+			if okG and objs then for _, loaded in ipairs(objs) do pcall(function() loaded:Destroy() end) end end
+			if session ~= Spider.session or not animator.Parent then return end
+			if newId then
 				local tr2 = applyId(animator, newId, looped)
-				if tr2 then register(name, tr2) return end
+				if tr2 then
+					if session == Spider.session and animator.Parent then register(name, tr2); return end
+					pcall(function() tr2:Stop(0); tr2:Destroy() end)
+					return
+				end
 			end
-			notifyFn(name .. " animation did not load")
+			if session == Spider.session then notifyFn(name .. " animation did not load") end
 		end)
 	end
 
