@@ -310,6 +310,9 @@ task.spawn(function()
 
 	-- danger ping when someone enters range
 	local near = {}
+	Players.PlayerRemoving:Connect(function(player)
+		near[player] = nil
+	end)
 	task.spawn(function()
 		while task.wait(0.2) do
 			if sense then
