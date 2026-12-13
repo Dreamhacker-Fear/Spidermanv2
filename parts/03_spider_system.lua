@@ -2860,15 +2860,19 @@
 		if tick() - lastPerchScan < 0.35 then return end
 		lastPerchScan = tick()
 		local candidates, seen = {}, {}
-		local function addCandidate(part)
-			if part and part:IsA("BasePart") and part.CanCollide and part:IsDescendantOf(workspace)
-				and not part:IsDescendantOf(c.Character) and not seen[part] and #candidates < 6 then
+		local function addCandidate(part, position, active)
+			if part and position and part:IsA("BasePart") and part.CanCollide
+				and part:IsDescendantOf(workspace) and not part:IsDescendantOf(c.Character)
+				and not seen[part] and #candidates < 6 then
 					seen[part] = true
-					table.insert(candidates, part)
+					table.insert(candidates, {part = part, position = position, active = active == true})
 			end
 		end
 		local lock = Spider.perchLock
-		if lock and lock.part and lock.part.Parent then addCandidate(lock.part) end
+		if lock and lock.part and lock.part.Parent then
+			local lockPosition = lock.part.CFrame:PointToWorldSpace(lock.relPos)
+			addCandidate(lock.part, lockPosition, true)
+		end
 		local origin = c.HRP.Position
 		local params = rayParams(c)
 		local down = Vector3.new(0, -7, 0)
@@ -2893,26 +2897,30 @@
 							break
 						end
 					end
-					if hasEdge then addCandidate(part) end
+					if hasEdge then addCandidate(part, hit.Position + hit.Normal * 0.12, false) end
 				end
 			end
 			if #candidates >= 6 then break end
 		end
 		for i = #perchMarkers + 1, #candidates do
-			local marker = Instance.new("Highlight")
+			local marker = Instance.new("SphereHandleAdornment")
 			marker.Name = "SpiderPerchPointMarker"
-			marker.FillColor = Color3.fromRGB(70, 220, 150)
-			marker.OutlineColor = Color3.fromRGB(190, 255, 225)
-			marker.FillTransparency = 0.82
-			marker.OutlineTransparency = 0.12
-			marker.DepthMode = Enum.HighlightDepthMode.Occluded
+			marker.Radius = 0.42
+			marker.Color3 = Color3.fromRGB(70, 235, 155)
+			marker.Transparency = 0.12
+			marker.AlwaysOnTop = false
+			marker.ZIndex = 2
 			marker.Parent = workspace
 			table.insert(perchMarkers, marker)
 		end
 		for i, marker in ipairs(perchMarkers) do
-			local part = candidates[i]
-			if part and part.Parent then
-				marker.Adornee = part
+			local candidate = candidates[i]
+			if candidate and candidate.part.Parent then
+				marker.Adornee = candidate.part
+				marker.CFrame = candidate.part.CFrame:ToObjectSpace(CFrame.new(candidate.position))
+				marker.Color3 = candidate.active and Color3.fromRGB(255, 220, 95) or Color3.fromRGB(70, 235, 155)
+				marker.Radius = candidate.active and 0.58 or 0.42
+				marker.Transparency = candidate.active and 0.04 or 0.12
 			else
 				marker.Adornee = nil
 			end
