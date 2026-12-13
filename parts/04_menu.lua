@@ -36,18 +36,19 @@ do
 		BorderColor3 = Color3.fromRGB(55, 55, 60), Active = true })
 	local bar = new("Frame", panel, { Size = UDim2.new(1, 0, 0, 22), BackgroundColor3 = Color3.fromRGB(28, 28, 32), Active = true })
 	local title = text("TextLabel", bar, "spiderman", UDim2.new(1, -45, 1, 0), UDim2.fromOffset(8, 0))
+	title.Active = true
 	title.TextXAlignment = Enum.TextXAlignment.Left
 	local close = text("TextButton", bar, "X", UDim2.fromOffset(20, 22), UDim2.new(1, -20, 0, 0))
 	-- Original horizontal tabs, with scrollable content for the newer options.
 	local TABS = { "move", "look", "sense", "extra" }
-	local TAB_H = { move = 274, look = 200, sense = 80, extra = 332 }
+	local TAB_H = { move = 274, look = 200, sense = 80, extra = 310 }
 	local ON_COL, TAB_OFF, TAB_ON = Color3.fromRGB(120, 230, 130), Color3.fromRGB(22, 22, 26), Color3.fromRGB(40, 40, 46)
 	local tabRow = new("Frame", panel, { Size = UDim2.new(1, 0, 0, 24), Position = UDim2.fromOffset(0, 22), BackgroundTransparency = 1 })
 	local tabFrames, tabBtns = {}, {}
 	for i, name in ipairs(TABS) do
-		tabFrames[name] = new("ScrollingFrame", panel, { Size = UDim2.new(1, 0, 1, -50), Position = UDim2.fromOffset(0, 50),
-			BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 3, ScrollBarImageColor3 = Color3.fromRGB(120, 230, 130),
-			ScrollingDirection = Enum.ScrollingDirection.Y, CanvasSize = UDim2.new(0, 0, 0, TAB_H[name]), Active = true, Visible = false })
+		-- Match the original GUI's plain Frame containers for reliable mobile rendering.
+		tabFrames[name] = new("Frame", panel, { Size = UDim2.new(1, 0, 0, TAB_H[name]), Position = UDim2.fromOffset(0, 50),
+			BackgroundTransparency = 1, Visible = false })
 		tabBtns[name] = new("TextButton", tabRow, { Size = UDim2.new(1 / 4, -3, 1, -4), Position = UDim2.new((i - 1) / 4, 2, 0, 2),
 			Text = name, Font = Enum.Font.Code, TextSize = 14, TextColor3 = grey, BackgroundColor3 = TAB_OFF, AutoButtonColor = false })
 	end
@@ -215,6 +216,8 @@ do
 		setRow(perchMarkBtn, "mark perch points", "markPerchPoints")
 		photoModeBtn.Text = "photo mode: " .. (cfg.photoMode and "on" or "off")
 		photoModeBtn.TextColor3 = cfg.photoMode and ON_COL or grey
+		trialBtn.Text = "traversal trials >"
+		trialBtn.TextColor3 = grey
 		pcall(function() writefile("spiderman_cfg.json", game:GetService("HttpService"):JSONEncode(cfg)) end)
 	end
 	local function lift(step)
@@ -232,11 +235,13 @@ do
 
 	-- drag by the title bar (finger or mouse)
 	local drag, from, start
-	bar.InputBegan:Connect(function(input)
+	local function beginPanelDrag(input)
 		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 			drag, from, start = input, input.Position, panel.Position
 		end
-	end)
+	end
+	bar.InputBegan:Connect(beginPanelDrag)
+	title.InputBegan:Connect(beginPanelDrag)
 	trackedInputChanged:Connect(function(input)
 		if drag and (input == drag or input.UserInputType == Enum.UserInputType.MouseMovement) then
 			local d = input.Position - from
