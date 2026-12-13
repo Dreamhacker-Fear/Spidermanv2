@@ -351,6 +351,9 @@ do
 	_G.SpiderPhotoModeRedraw = draw
 		trialBtn.Text = "traversal trials >"
 		trialBtn.TextColor3 = grey
+	trialBtn.Activated:Connect(function()
+		if _G.SpiderTraversalTrialToggle then _G.SpiderTraversalTrialToggle() end
+	end)
 	airBtn.Activated:Connect(function() cfg.airswing = not cfg.airswing draw() end)
 	zipBtn.Activated:Connect(function() cfg.doubleTapZip = not cfg.doubleTapZip draw() end)
 	swingBtn.Activated:Connect(function() cfg.webSwing = not cfg.webSwing draw() end)
