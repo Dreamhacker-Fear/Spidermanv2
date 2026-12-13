@@ -129,6 +129,40 @@ do
 	local mini = text("TextButton", bar, "-", UDim2.fromOffset(20, 22), UDim2.new(1, -40, 0, 0))
 	local small = false
 	local currentTab = "move"
+	local function fitPanel()
+		local camera = workspace.CurrentCamera
+		local viewport = camera and camera.ViewportSize or Vector2.new(800, 600)
+		local inset = UIS:GetGuiInset()
+		local panelW = math.max(260, math.min(370, viewport.X - 16))
+		local panelH = math.max(220, math.min(440, viewport.Y - inset.Y - 16))
+		local compact = panelW < 340
+		local railW = compact and 60 or 78
+		panel.Size = UDim2.fromOffset(panelW, small and 22 or panelH)
+		local px = math.clamp(panel.Position.X.Offset, 8, math.max(8, viewport.X - panelW - 8))
+		local py = math.clamp(panel.Position.Y.Offset, inset.Y + 8, math.max(inset.Y + 8, viewport.Y - panelH - 8))
+		panel.Position = UDim2.fromOffset(px, py)
+		navRail.Size = UDim2.new(0, railW, 1, -50)
+		tabRow.Size = UDim2.new(0, railW - 6, 0, 144)
+		for _, name in ipairs(TABS) do
+			tabBtns[name].Size = UDim2.new(1, -4, 0, 29)
+			tabFrames[name].Position = UDim2.fromOffset(railW + 6, 50)
+			tabFrames[name].Size = UDim2.new(1, -railW - 12, 1, -58)
+		end
+		local divider = panel:FindFirstChildOfClass("Frame")
+		if divider and divider ~= navRail and divider ~= bar then
+			-- The first thin divider is the direct child at the navigation edge.
+			if divider.Size.X.Offset == 1 then divider.Position = UDim2.fromOffset(railW, 50) end
+		end
+		if fxPanel and fxPanel.Parent then
+			local fw = math.min(190, viewport.X - 16)
+			local fh = math.min(262, viewport.Y - inset.Y - 16)
+			local fx = px + panelW + 8
+			if fx + fw > viewport.X - 8 then fx = math.max(8, viewport.X - fw - 8) end
+			local fy = math.clamp(py + 28, inset.Y + 8, math.max(inset.Y + 8, viewport.Y - fh - 8))
+			fxPanel.Size = UDim2.fromOffset(fw, fh)
+			fxPanel.Position = UDim2.fromOffset(fx, fy)
+		end
+	end
 	local function showTab(name)
 		currentTab = name
 		tabRow.Visible = not small
@@ -137,8 +171,17 @@ do
 			tabBtns[t].TextColor3 = t == name and ON_COL or grey
 			tabBtns[t].BackgroundColor3 = t == name and TAB_ON or TAB_OFF
 		end
-		panel.Size = UDim2.fromOffset(370, small and 22 or 440)
+		fitPanel()
 	end
+	local viewportConnection, cameraConnection
+	local function bindViewport()
+		if viewportConnection then viewportConnection:Disconnect() viewportConnection = nil end
+		local camera = workspace.CurrentCamera
+		if camera then viewportConnection = camera:GetPropertyChangedSignal("ViewportSize"):Connect(fitPanel) end
+		fitPanel()
+	end
+	bindViewport()
+	cameraConnection = workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(bindViewport)
 	for _, t in ipairs(TABS) do
 		tabBtns[t].Activated:Connect(function() showTab(t) end)
 	end
@@ -213,6 +256,7 @@ do
 		if drag and (input == drag or input.UserInputType == Enum.UserInputType.MouseMovement) then
 			local d = input.Position - from
 			panel.Position = UDim2.new(start.X.Scale, start.X.Offset + d.X, start.Y.Scale, start.Y.Offset + d.Y)
+			fitPanel()
 		end
 	end)
 	trackedInputEnded:Connect(function(input)
@@ -221,6 +265,8 @@ do
 
 	close.Activated:Connect(function()
 		disconnectInputConnections()
+		if viewportConnection then viewportConnection:Disconnect() end
+		if cameraConnection then cameraConnection:Disconnect() end
 		panel:Destroy()
 		if fxPanel then fxPanel:Destroy(); fxPanel = nil end
 	end)
