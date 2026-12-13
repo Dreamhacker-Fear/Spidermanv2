@@ -11,6 +11,7 @@ local FILES = {
     "07_spider_sense_plus.lua",
     "08_cinematic_mode.lua",
     "09_spider_hud.lua",
+    "10_damage_scanner.lua",
 }
 
 if not game:IsLoaded() then game.Loaded:Wait() end
