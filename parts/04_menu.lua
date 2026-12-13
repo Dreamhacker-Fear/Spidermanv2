@@ -134,6 +134,7 @@ do
 		local viewport = camera and camera.ViewportSize or Vector2.new(800, 600)
 		local inset = UIS:GetGuiInset()
 		local panelW, panelH = 190, small and 22 or 320
+		panel.Size = UDim2.fromOffset(panelW, panelH)
 		local px = math.clamp(panel.Position.X.Offset, 8, math.max(8, viewport.X - panelW - 8))
 		local py = math.clamp(panel.Position.Y.Offset, inset.Y + 8, math.max(inset.Y + 8, viewport.Y - panelH - 8))
 		panel.Position = UDim2.fromOffset(px, py)
