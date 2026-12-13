@@ -18,6 +18,8 @@ do
     local active = false
     local held = {}
     local cameraState
+    local photoFov = 70
+    local hintGui
     local cameraPosition = Vector3.zero
     local yaw, pitch = 0, 0
     local mouseDelta = Vector2.zero
@@ -56,6 +58,8 @@ do
         UIS.MouseBehavior = cameraState and cameraState.mouseBehavior or Enum.MouseBehavior.Default
         UIS.MouseIconEnabled = cameraState and cameraState.mouseIconEnabled ~= false
         cameraState = nil
+        photoFov = 70
+        if hintGui then hintGui:Destroy(); hintGui = nil end
 
         local cfg = _G.SpiderCfg
         if cfg then cfg.photoMode = false end
@@ -76,6 +80,7 @@ do
         local x, y = camera.CFrame:ToOrientation()
         yaw, pitch = y, math.clamp(x, math.rad(-85), math.rad(85))
         cameraPosition = camera.CFrame.Position
+        photoFov = camera.FieldOfView
         mouseDelta = Vector2.zero
         table.clear(held)
         active = true
@@ -83,6 +88,29 @@ do
         camera.CameraType = Enum.CameraType.Scriptable
         UIS.MouseBehavior = Enum.MouseBehavior.LockCenter
         UIS.MouseIconEnabled = false
+
+        local playerGui = player:FindFirstChildOfClass("PlayerGui")
+        if playerGui then
+            hintGui = Instance.new("ScreenGui")
+            hintGui.Name = "SpiderPhotoModeHint"
+            hintGui.ResetOnSpawn = false
+            hintGui.DisplayOrder = 100
+            hintGui.Parent = playerGui
+
+            local hint = Instance.new("TextLabel")
+            hint.Name = "Controls"
+            hint.AnchorPoint = Vector2.new(0.5, 1)
+            hint.Position = UDim2.new(0.5, 0, 1, -28)
+            hint.Size = UDim2.fromOffset(390, 30)
+            hint.BackgroundColor3 = Color3.fromRGB(15, 15, 18)
+            hint.BackgroundTransparency = 0.18
+            hint.BorderSizePixel = 0
+            hint.Font = Enum.Font.Code
+            hint.TextSize = 13
+            hint.TextColor3 = Color3.fromRGB(225, 230, 235)
+            hint.Text = "PHOTO MODE   WASD move   Q/E up/down   SHIFT faster   WHEEL FOV   P exit"
+            hint.Parent = hintGui
+        end
 
         RunService:BindToRenderStep("SpiderPhotoMode", Enum.RenderPriority.Camera.Value + 2, function(dt)
             local currentCamera = getCamera()
@@ -109,7 +137,7 @@ do
             end
 
             currentCamera.CFrame = CFrame.new(cameraPosition) * rotation
-            if cameraState then currentCamera.FieldOfView = cameraState.fov end
+            currentCamera.FieldOfView = photoFov
         end)
 
         local cfg = _G.SpiderCfg
@@ -143,11 +171,20 @@ do
     table.insert(connections, UIS.InputChanged:Connect(function(input)
         if active and input.UserInputType == Enum.UserInputType.MouseMovement then
             mouseDelta += input.Delta
+        elseif active and input.UserInputType == Enum.UserInputType.MouseWheel then
+            photoFov = math.clamp(photoFov - input.Position.Z * 2, 25, 100)
         end
     end))
 
-    table.insert(connections, player.CharacterAdded:Connect(function()
-        if active then task.defer(function() stopPhotoMode(true) end) end
+    table.insert(connections, player.CharacterAdded:Connect(function(character)
+        if active then
+            task.defer(function()
+                stopPhotoMode(true)
+                local humanoid = character:WaitForChild("Humanoid", 8)
+                local camera = getCamera()
+                if camera and humanoid then camera.CameraSubject = humanoid end
+            end)
+        end
     end))
 
     _G.SpiderPhotoModeSet = setPhotoMode
