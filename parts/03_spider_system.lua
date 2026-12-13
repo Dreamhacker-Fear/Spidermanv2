@@ -1945,6 +1945,9 @@
 		end
 
 		function Spider.swingStep(c, dt, want)
+			-- Large frame stalls can otherwise turn acceleration into a sudden velocity spike.
+			-- Limit one swing integration step while preserving normal 20+ FPS behavior.
+			dt = math.min(tonumber(dt) or (1 / 60), 1 / 20)
 			local hrp, sw = c.HRP, Spider.swing
 			local v = hrp.AssemblyLinearVelocity
 			local v0 = v
