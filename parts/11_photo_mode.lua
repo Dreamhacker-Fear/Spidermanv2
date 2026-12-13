@@ -200,4 +200,5 @@ do
 
     local cfg = _G.SpiderCfg
     if cfg then cfg.photoMode = false end
+    if _G.SpiderPhotoModeRedraw then pcall(_G.SpiderPhotoModeRedraw) end
 end
