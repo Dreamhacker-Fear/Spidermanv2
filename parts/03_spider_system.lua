@@ -1396,6 +1396,7 @@
 
 	function Spider.detach()
 		Spider.session = Spider.session + 1
+		if perchMarker then pcall(function() perchMarker:Destroy() end); perchMarker = nil end
 		if hbConn then hbConn:Disconnect() hbConn = nil end
 		pcall(function() RUN:UnbindFromRenderStep("SpidermanVFX") end)
 		pcall(function() RUN:UnbindFromRenderStep("SpidermanFP") end)
@@ -2839,6 +2840,28 @@
 	end
 
 	-- pins you to the perch (and rides it if it moves)
+	local perchMarker = nil
+	local function updatePerchMarker()
+		local lock = Spider.perchLock
+		local part = lock and lock.part
+		local enabled = _G.SpiderCfg and _G.SpiderCfg.markPerchPoints == true
+		if not enabled or not part or not part.Parent then
+			if perchMarker then perchMarker:Destroy(); perchMarker = nil end
+			return
+		end
+		if not perchMarker then
+			perchMarker = Instance.new("Highlight")
+			perchMarker.Name = "SpiderPerchPointMarker"
+			perchMarker.FillColor = Color3.fromRGB(70, 220, 150)
+			perchMarker.OutlineColor = Color3.fromRGB(190, 255, 225)
+			perchMarker.FillTransparency = 0.78
+			perchMarker.OutlineTransparency = 0.12
+			perchMarker.DepthMode = Enum.HighlightDepthMode.Occluded
+			perchMarker.Parent = workspace
+		end
+		if perchMarker.Adornee ~= part then perchMarker.Adornee = part end
+	end
+
 	local function holdPerchLock(c)
 		local L = Spider.perchLock
 		if not L then return end
@@ -2861,6 +2884,7 @@
 		_G.SpiderMode = state
 		if not c or c.Destroyed then return end
 		dt = dt or 0.016
+		updatePerchMarker()
 		-- landIdle is re-requested every frame it is needed (plus a short hold after touchdown)
 		Spider.wanted.landIdle = (state == "none" and tick() < (Spider.idleHold or 0)) and 1 or nil
 		HOLD_MIN, CHARGE_TIME, IDLE_DELAY = _G.SpiderCfg.hold, _G.SpiderCfg.charge, _G.SpiderCfg.idle
