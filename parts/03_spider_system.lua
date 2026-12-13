@@ -292,7 +292,8 @@
 			local tilt, pitchGoal
 			if glideLift then
 				-- gliding: the body tilts the way your camera looks (look up = lean back, look down = dive)
-				local camLook = workspace.CurrentCamera.CFrame.LookVector
+				local currentCamera = workspace.CurrentCamera
+				local camLook = currentCamera and currentCamera.CFrame.LookVector or c.HRP.CFrame.LookVector
 				tilt = math.clamp(math.asin(math.clamp(camLook.Y, -1, 1)), -GLIDE_TILT_MAX, GLIDE_TILT_MAX)
 				-- the glide animation is already lying flat, so looking straight ahead adds NO extra tilt
 				pitchGoal = -tilt * GLIDE_TILT_SIGN
@@ -2636,7 +2637,8 @@
 			_G.SpiderLookScale = 1
 			state = "none"
 		end
-		local look = workspace.CurrentCamera.CFrame.LookVector
+		local currentCamera = workspace.CurrentCamera
+		local look = currentCamera and currentCamera.CFrame.LookVector or c.HRP.CFrame.LookVector
 		local flat = Vector3.new(look.X, 0, look.Z)
 		flat = flat.Magnitude > 0.05 and flat.Unit or c.HRP.CFrame.LookVector
 		local vel
