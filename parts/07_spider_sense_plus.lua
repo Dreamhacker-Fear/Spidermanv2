@@ -465,6 +465,7 @@ task.spawn(function()
 	local acc = 0
 	RS.RenderStepped:Connect(function(dt)
 		local cam = workspace.CurrentCamera
+		if not cam then return end
 		local vs = cam.ViewportSize
 		local now = tick()
 
