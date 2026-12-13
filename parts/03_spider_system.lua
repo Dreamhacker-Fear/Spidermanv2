@@ -1397,7 +1397,7 @@
 
 	function Spider.detach()
 		Spider.session = Spider.session + 1
-		if perchMarker then pcall(function() perchMarker:Destroy() end); perchMarker = nil end
+		clearPerchMarkers()
 		if hbConn then hbConn:Disconnect() hbConn = nil end
 		pcall(function() RUN:UnbindFromRenderStep("SpidermanVFX") end)
 		pcall(function() RUN:UnbindFromRenderStep("SpidermanFP") end)
@@ -2223,7 +2223,8 @@
 	---------------- glide ----------------
 	-- stick -> world direction (same mapping the controller uses, with gravity straight down)
 	local function stickWorldDir(mv)
-		local cam = workspace.CurrentCamera.CFrame
+		local camera = workspace.CurrentCamera
+		local cam = camera and camera.CFrame or (Controller and Controller.HRP and Controller.HRP.CFrame) or CFrame.new()
 		local look = cam.LookVector
 		local f = (math.abs(look.Y) > 0.5) and (-math.sign(look.Y) * cam.UpVector) or look
 		f = Vector3.new(f.X, 0, f.Z)
@@ -2324,7 +2325,8 @@
 		glideNormal, Spider.wallT = nil, nil
 
 		-- flight model: nose down gains speed, nose up trades speed for height
-		local look = workspace.CurrentCamera.CFrame.LookVector.Y
+		local camera = workspace.CurrentCamera
+		local look = camera and camera.CFrame.LookVector.Y or hrp.CFrame.LookVector.Y
 		local pitch = math.clamp(math.asin(math.clamp(look, -1, 1)) + math.rad(12), math.rad(-60), math.rad(40))
 		if glideSpeed < 28 then glideStalled = true elseif glideSpeed > 45 then glideStalled = false end
 		if glideStalled then pitch = math.rad(-35) end -- stall: nose drops until you have speed again
@@ -2842,26 +2844,82 @@
 	end
 
 	-- pins you to the perch (and rides it if it moves)
-	local perchMarker = nil
-	local function updatePerchMarker()
-		local lock = Spider.perchLock
-		local part = lock and lock.part
+	local perchMarkers = {}
+	local lastPerchScan = 0
+	local function clearPerchMarkers()
+		for _, marker in ipairs(perchMarkers) do pcall(function() marker:Destroy() end) end
+		table.clear(perchMarkers)
+	end
+	local function updatePerchMarker(c)
 		local enabled = _G.SpiderCfg and _G.SpiderCfg.markPerchPoints == true
-		if not enabled or not part or not part.Parent then
-			if perchMarker then perchMarker:Destroy(); perchMarker = nil end
+		if not enabled or not c or not c.HRP or not c.Character then
+			if #perchMarkers > 0 then clearPerchMarkers() end
 			return
 		end
-		if not perchMarker then
-			perchMarker = Instance.new("Highlight")
-			perchMarker.Name = "SpiderPerchPointMarker"
-			perchMarker.FillColor = Color3.fromRGB(70, 220, 150)
-			perchMarker.OutlineColor = Color3.fromRGB(190, 255, 225)
-			perchMarker.FillTransparency = 0.78
-			perchMarker.OutlineTransparency = 0.12
-			perchMarker.DepthMode = Enum.HighlightDepthMode.Occluded
-			perchMarker.Parent = workspace
+		if tick() - lastPerchScan < 0.35 then return end
+		lastPerchScan = tick()
+		local candidates, seen = {}, {}
+		local function addCandidate(part)
+			if part and part:IsA("BasePart") and part.CanCollide and part:IsDescendantOf(workspace)
+				and not part:IsDescendantOf(c.Character) and not seen[part] and #candidates < 6 then
+					seen[part] = true
+					table.insert(candidates, part)
+			end
 		end
-		if perchMarker.Adornee ~= part then perchMarker.Adornee = part end
+		local lock = Spider.perchLock
+		if lock and lock.part and lock.part.Parent then addCandidate(lock.part) end
+		local origin = c.HRP.Position
+		local params = rayParams(c)
+		local down = Vector3.new(0, -7, 0)
+		local offsets = {
+			Vector3.new(1.35, 0, 0), Vector3.new(-1.35, 0, 0),
+			Vector3.new(0, 0, 1.35), Vector3.new(0, 0, -1.35)
+		}
+		for _, radius in ipairs({ 3.5, 6 }) do
+			for _, direction in ipairs({
+				Vector3.new(1, 0, 0), Vector3.new(-1, 0, 0),
+				Vector3.new(0, 0, 1), Vector3.new(0, 0, -1)
+			}) do
+				if #candidates >= 6 then break end
+				local sample = origin + direction * radius + Vector3.new(0, 2.5, 0)
+				local hit = workspace:Raycast(sample, down, params)
+				local part = hit and hit.Instance
+				if hit and part and part:IsA("BasePart") and part.CanCollide and hit.Normal.Y > 0.85 then
+					local hasEdge = false
+					for _, offset in ipairs(offsets) do
+						if not workspace:Raycast(hit.Position + offset + Vector3.new(0, 0.8, 0), Vector3.new(0, -2.2, 0), params) then
+							hasEdge = true
+							break
+						end
+					end
+					if hasEdge then addCandidate(part) end
+				end
+			end
+			if #candidates >= 6 then break end
+		end
+		for i = #perchMarkers + 1, #candidates do
+			local marker = Instance.new("Highlight")
+			marker.Name = "SpiderPerchPointMarker"
+			marker.FillColor = Color3.fromRGB(70, 220, 150)
+			marker.OutlineColor = Color3.fromRGB(190, 255, 225)
+			marker.FillTransparency = 0.82
+			marker.OutlineTransparency = 0.12
+			marker.DepthMode = Enum.HighlightDepthMode.Occluded
+			marker.Parent = workspace
+			table.insert(perchMarkers, marker)
+		end
+		for i, marker in ipairs(perchMarkers) do
+			local part = candidates[i]
+			if part and part.Parent then
+				marker.Adornee = part
+			else
+				marker.Adornee = nil
+			end
+		end
+		for i = #perchMarkers, #candidates + 1, -1 do
+			perchMarkers[i]:Destroy()
+			table.remove(perchMarkers, i)
+		end
 	end
 
 	local function holdPerchLock(c)
@@ -2886,7 +2944,7 @@
 		_G.SpiderMode = state
 		if not c or c.Destroyed then return end
 		dt = dt or 0.016
-		updatePerchMarker()
+		updatePerchMarker(c)
 		-- landIdle is re-requested every frame it is needed (plus a short hold after touchdown)
 		Spider.wanted.landIdle = (state == "none" and tick() < (Spider.idleHold or 0)) and 1 or nil
 		HOLD_MIN, CHARGE_TIME, IDLE_DELAY = _G.SpiderCfg.hold, _G.SpiderCfg.charge, _G.SpiderCfg.idle
@@ -3727,11 +3785,13 @@ Spider.focusUpdate = function(active, plan, amount)
 		local n = plan.normal
 		local pos = plan.target + n * 0.1
 		local goalCF = CFrame.lookAt(pos, pos + n) * CFrame.Angles(0, math.pi / 2, 0)
+		local camera = workspace.CurrentCamera
+		local cameraPosition = camera and camera.CFrame.Position or (pos + n * 10)
 		if plan.air then -- face the camera so it stays visible
-			goalCF = CFrame.lookAt(pos, workspace.CurrentCamera.CFrame.Position) * CFrame.Angles(0, math.pi / 2, 0)
+			goalCF = CFrame.lookAt(pos, cameraPosition) * CFrame.Angles(0, math.pi / 2, 0)
 		end
 		marker.CFrame = marker.Parent and marker.CFrame:Lerp(goalCF, 0.6) or goalCF
-		local size = math.clamp((pos - workspace.CurrentCamera.CFrame.Position).Magnitude / 20, 3, 60)
+		local size = math.clamp((pos - cameraPosition).Magnitude / 20, 3, 60)
 		marker.Size = Vector3.new(0.2, size, size) -- grows with distance
 		marker.Color = col
 		marker.Parent = workspace.CurrentCamera
