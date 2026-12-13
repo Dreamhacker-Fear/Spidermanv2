@@ -130,6 +130,26 @@ task.spawn(function()
                 end
             end
         end
+        for _, other in ipairs(Players:GetPlayers()) do
+            if other ~= LP and other.Character then
+                local otherRoot = rootOf(other.Character)
+                if otherRoot then
+                    local offset = root.Position - otherRoot.Position
+                    local distance = offset.Magnitude
+                    if distance > 0.1 and distance <= 60 then
+                        local closingSpeed = (otherRoot.AssemblyLinearVelocity - root.AssemblyLinearVelocity):Dot(offset.Unit)
+                        local key = "player:" .. tostring(other.UserId)
+                        if closingSpeed > 8 then
+                            found[key] = true
+                            if not tracked[key] then
+                                tracked[key] = os.clock()
+                                addLog(string.format("APPROACHING PLAYER: %s (%.0f studs, %.0f studs/s closing)", other.Name, distance, closingSpeed), Color3.fromRGB(255, 135, 120))
+                            end
+                        end
+                    end
+                end
+            end
+        end
         for key in pairs(tracked) do
             if not found[key] then tracked[key] = nil end
         end
