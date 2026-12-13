@@ -81,8 +81,7 @@ do
         active = true
 
         camera.CameraType = Enum.CameraType.Scriptable
-        UIS.MouseBehavior = UIS.MouseBehavior == Enum.MouseBehavior.LockCenter
-            and Enum.MouseBehavior.LockCenter or Enum.MouseBehavior.LockCenter
+        UIS.MouseBehavior = Enum.MouseBehavior.LockCenter
         UIS.MouseIconEnabled = false
 
         RunService:BindToRenderStep("SpiderPhotoMode", Enum.RenderPriority.Camera.Value + 2, function(dt)
