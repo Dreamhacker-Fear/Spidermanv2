@@ -38,7 +38,7 @@ do
 	local close = text("TextButton", bar, "X", UDim2.fromOffset(20, 22), UDim2.new(1, -20, 0, 0))
 	-- ===== tabs: move / look / sense =====
 	local TABS = { "move", "look", "sense", "extra" }
-	local TAB_H = { move = 274, look = 200, sense = 80, extra = 304 } -- content height of each tab (below the tab row)
+	local TAB_H = { move = 274, look = 200, sense = 80, extra = 332 } -- content height of each tab (below the tab row)
 	local ON_COL, TAB_OFF, TAB_ON = Color3.fromRGB(120, 230, 130), Color3.fromRGB(22, 22, 26), Color3.fromRGB(40, 40, 46)
 	local tabRow = new("Frame", panel, { Size = UDim2.new(1, 0, 0, 24), Position = UDim2.fromOffset(0, 22), BackgroundTransparency = 1 })
 	local tabFrames, tabBtns = {}, {}
@@ -111,6 +111,7 @@ do
 	local blendBtn = row(ex, 196)
 	local perchMarkBtn = row(ex, 224)
 	local photoModeBtn = row(ex, 252)
+	local trialBtn = row(ex, 280)
 
 	-- tab: sense (spidersense ESP)
 	local sn = tabFrames.sense
@@ -348,6 +349,8 @@ do
 		draw()
 	end)
 	_G.SpiderPhotoModeRedraw = draw
+		trialBtn.Text = "traversal trials >"
+		trialBtn.TextColor3 = grey
 	airBtn.Activated:Connect(function() cfg.airswing = not cfg.airswing draw() end)
 	zipBtn.Activated:Connect(function() cfg.doubleTapZip = not cfg.doubleTapZip draw() end)
 	swingBtn.Activated:Connect(function() cfg.webSwing = not cfg.webSwing draw() end)
