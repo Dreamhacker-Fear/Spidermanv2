@@ -2,6 +2,20 @@
 do
 	local cfg = _G.SpiderCfg
 	local UIS = game:GetService("UserInputService")
+	local inputConnections = {}
+	local function trackedSignal(signal)
+		return { Connect = function(_, callback)
+			local connection = signal:Connect(callback)
+			table.insert(inputConnections, connection)
+			return connection
+		end }
+	end
+	local trackedInputChanged = trackedSignal(UIS.InputChanged)
+	local trackedInputEnded = trackedSignal(UIS.InputEnded)
+	local function disconnectInputConnections()
+		for _, connection in ipairs(inputConnections) do pcall(function() connection:Disconnect() end) end
+		table.clear(inputConnections)
+	end
 	local grey = Color3.fromRGB(200, 200, 200)
 	local function new(class, parent, props)
 		local o = Instance.new(class)
@@ -188,17 +202,21 @@ do
 			drag, from, start = input, input.Position, panel.Position
 		end
 	end)
-	UIS.InputChanged:Connect(function(input)
+	trackedInputChanged:Connect(function(input)
 		if drag and (input == drag or input.UserInputType == Enum.UserInputType.MouseMovement) then
 			local d = input.Position - from
 			panel.Position = UDim2.new(start.X.Scale, start.X.Offset + d.X, start.Y.Scale, start.Y.Offset + d.Y)
 		end
 	end)
-	UIS.InputEnded:Connect(function(input)
+	trackedInputEnded:Connect(function(input)
 		if input == drag or input.UserInputType == Enum.UserInputType.MouseButton1 then drag = nil end
 	end)
 
-	close.Activated:Connect(function() panel:Destroy() if fxPanel then fxPanel:Destroy() end end)
+	close.Activated:Connect(function()
+		disconnectInputConnections()
+		panel:Destroy()
+		if fxPanel then fxPanel:Destroy(); fxPanel = nil end
+	end)
 	glide.Activated:Connect(function() cfg.endless = not cfg.endless draw() end)
 	jumpLine.Activated:Connect(function() cfg.jumpLine = not cfg.jumpLine; if not cfg.jumpLine then hideArc() end; draw() end)
 	vfxBtn.Activated:Connect(function() cfg.vfx = not cfg.vfx; draw() end)
