@@ -137,9 +137,15 @@ do
 		-- Keep the same layout and visual style, but scale the whole interface down
 		-- on touch-sized screens instead of letting the fixed-pixel menu dominate.
 		-- Phones get a deliberately smaller footprint; landscape is constrained by height too.
-		local phone = UIS.TouchEnabled and viewport.X <= 700
-		local scale = viewport.X <= 360 and 0.60 or (viewport.X <= 430 and 0.66 or (viewport.X <= 600 and 0.76 or 1))
-		if phone and viewport.Y < 430 then scale = math.min(scale, 0.68) end
+		-- Touch devices stay compact in both portrait and landscape; viewport width
+		-- alone is unreliable because landscape phones report a wide pixel size.
+		local phone = UIS.TouchEnabled
+		local scale
+		if phone then
+			scale = viewport.Y < 430 and 0.54 or (viewport.Y < 600 and 0.58 or 0.62)
+		else
+			scale = viewport.X <= 600 and 0.76 or 1
+		end
 		panelScale.Scale = scale
 		local panelW = math.max(220, math.min(370, (viewport.X - 16) / scale))
 		local panelH = math.max(220, math.min(440, (viewport.Y - inset.Y - 16) / scale))
