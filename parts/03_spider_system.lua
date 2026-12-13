@@ -1946,10 +1946,27 @@
 			Spider.momentum, Spider.momentumT = true, tick()
 			slipFall, slipFallStart = true, tick()
 			Spider.airPose, Spider.wallFlipFall, Spider.landStart = true, false, nil
-			-- let go on the way up and you get flung (speed + height); on the way down only a small push
-			local v = c.HRP.AssemblyLinearVelocity
-			local rising = v.Y > 0
-			c.HRP.AssemblyLinearVelocity = v * (rising and 1.12 or 1.05) + UP * (rising and 24 or 12)
+			-- Release along the rope's tangent: preserve the actual swing arc instead of
+			-- giving every release the same upward kick.
+			local hrp = c.HRP
+			local v = hrp.AssemblyLinearVelocity
+			local sw = Spider.swing
+			local tangent = v
+			if sw and sw.anchor then
+				local radial = hrp.Position - sw.anchor
+				if radial.Magnitude > 0.01 then
+					local out = radial.Unit
+					tangent = v - out * v:Dot(out)
+				end
+			end
+			if tangent.Magnitude < 1 then
+				local look = workspace.CurrentCamera and workspace.CurrentCamera.CFrame.LookVector
+				tangent = look and Vector3.new(look.X, 0, look.Z) or v
+			end
+			local launchDir = tangent.Magnitude > 0.01 and tangent.Unit or UP
+			local boost = math.clamp(v.Magnitude * 0.08, 8, 20)
+			hrP.AssemblyLinearVelocity = v + launchDir * boost + UP * (v.Y > 0 and 8 or 4)
+			Spider.swing = nil
 			-- any release high enough gets a trick, rising or falling
 			local relH = heightAboveGround(c)
 			if relH >= Spider.TRICK_MIN_HEIGHT then
