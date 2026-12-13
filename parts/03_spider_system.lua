@@ -1965,7 +1965,7 @@
 			end
 			local launchDir = tangent.Magnitude > 0.01 and tangent.Unit or UP
 			local boost = math.clamp(v.Magnitude * 0.08, 8, 20)
-			hrP.AssemblyLinearVelocity = v + launchDir * boost + UP * (v.Y > 0 and 8 or 4)
+			hrp.AssemblyLinearVelocity = v + launchDir * boost + UP * (v.Y > 0 and 8 or 4)
 			Spider.swing = nil
 			-- any release high enough gets a trick, rising or falling
 			local relH = heightAboveGround(c)
