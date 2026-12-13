@@ -8,16 +8,27 @@ do
 	local Players = game:GetService("Players")
 	local RunService = game:GetService("RunService")
 	local player = Players.LocalPlayer
+	local env = (getgenv and getgenv()) or _G
+	local previous = env.SpiderCinematicRuntime
+	if previous then
+		if previous.characterConnection then pcall(function() previous.characterConnection:Disconnect() end) end
+		if previous.stateConnection then pcall(function() previous.stateConnection:Disconnect() end) end
+	end
+	pcall(function() RunService:UnbindFromRenderStep("SpiderCinematicCamera") end)
+	local runtime = {}
+	env.SpiderCinematicRuntime = runtime
 	local baseFov, lastAppliedFov
 	local trackedHumanoid
+	local stateConnection
 	local fallingSpeed = 0
 	local landingPulse = 0
 	local clock = 0
 
 	local function trackCharacter(character)
+		if stateConnection then stateConnection:Disconnect(); stateConnection = nil end
 		trackedHumanoid = character and character:FindFirstChildOfClass("Humanoid")
 		if trackedHumanoid then
-			trackedHumanoid.StateChanged:Connect(function(_, newState)
+			stateConnection = trackedHumanoid.StateChanged:Connect(function(_, newState)
 					if newState == Enum.HumanoidStateType.Landed then
 						landingPulse = math.clamp(fallingSpeed / 95, 0, 1)
 					end
@@ -26,8 +37,12 @@ do
 	end
 
 	if player.Character then trackCharacter(player.Character) end
-	player.CharacterAdded:Connect(function(character)
-		task.defer(function() trackCharacter(character) end)
+	runtime.stateConnection = stateConnection
+	runtime.characterConnection = player.CharacterAdded:Connect(function(character)
+		task.defer(function()
+			trackCharacter(character)
+			runtime.stateConnection = stateConnection
+		end)
 	end)
 
 	_G.SpiderCinematicSet = function(enabled)
