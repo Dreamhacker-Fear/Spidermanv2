@@ -90,8 +90,12 @@ task.spawn(function()
         local root = rootOf(character)
         if not root then return end
         local found = {}
-        for _, object in ipairs(workspace:GetDescendants()) do
-            if object:IsA("BasePart") and not object:IsDescendantOf(character) then
+        local overlap = OverlapParams.new()
+        overlap.FilterType = Enum.RaycastFilterType.Exclude
+        overlap.FilterDescendantsInstances = {character}
+        local nearbyParts = workspace:GetPartBoundsInRadius(root.Position, RANGE, overlap)
+        for _, object in ipairs(nearbyParts) do
+            if object:IsA("BasePart") then
                 local name = string.lower(object.Name)
                 local hazardName = name:find("projectile", 1, true) or name:find("rocket", 1, true)
                     or name:find("missile", 1, true) or name:find("fireball", 1, true)
