@@ -29,7 +29,7 @@ do
 			Font = Enum.Font.Code, TextSize = 14, TextColor3 = grey })
 	end
 
-	local panel = new("Frame", gui, { Size = UDim2.fromOffset(190, 320), Position = UDim2.fromOffset(12, 68),
+	local panel = new("Frame", gui, { Size = UDim2.fromOffset(370, 440), Position = UDim2.fromOffset(12, 68),
 		BackgroundColor3 = Color3.fromRGB(15, 15, 17), BorderSizePixel = 1,
 		BorderColor3 = Color3.fromRGB(55, 55, 60), Active = true })
 	local bar = new("Frame", panel, { Size = UDim2.new(1, 0, 0, 22), BackgroundColor3 = Color3.fromRGB(28, 28, 32), Active = true })
@@ -40,12 +40,15 @@ do
 	local TABS = { "move", "look", "sense", "extra" }
 	local TAB_H = { move = 274, look = 200, sense = 80, extra = 332 } -- content height of each tab (below the tab row)
 	local ON_COL, TAB_OFF, TAB_ON = Color3.fromRGB(120, 230, 130), Color3.fromRGB(22, 22, 26), Color3.fromRGB(40, 40, 46)
-	local tabRow = new("Frame", panel, { Size = UDim2.new(1, 0, 0, 24), Position = UDim2.fromOffset(0, 22), BackgroundTransparency = 1 })
+	local navRail = new("Frame", panel, { Size = UDim2.new(0, 78, 1, -50), Position = UDim2.fromOffset(0, 50), BackgroundColor3 = Color3.fromRGB(19, 19, 22) })
+	new("Frame", panel, { Size = UDim2.new(0, 1, 1, -50), Position = UDim2.fromOffset(78, 50), BackgroundColor3 = Color3.fromRGB(45, 45, 50) })
+	local tabRow = new("Frame", panel, { Size = UDim2.new(0, 72, 0, 144), Position = UDim2.fromOffset(3, 56), BackgroundTransparency = 1 })
 	local tabFrames, tabBtns = {}, {}
 	for i, name in ipairs(TABS) do
-		tabFrames[name] = new("Frame", panel, { Size = UDim2.new(1, 0, 0, TAB_H[name]), Position = UDim2.fromOffset(0, 50),
-			BackgroundTransparency = 1, Visible = false })
-		tabBtns[name] = new("TextButton", tabRow, { Size = UDim2.new(1 / 4, -3, 1, -4), Position = UDim2.new((i - 1) / 4, 2, 0, 2),
+		tabFrames[name] = new("ScrollingFrame", panel, { Size = UDim2.new(1, -90, 1, -58), Position = UDim2.fromOffset(84, 50),
+			BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 3, ScrollBarImageColor3 = Color3.fromRGB(120, 230, 130),
+			ScrollingDirection = Enum.ScrollingDirection.Y, CanvasSize = UDim2.new(0, 0, 0, TAB_H[name]), Active = true, Visible = false })
+		tabBtns[name] = new("TextButton", tabRow, { Size = UDim2.new(1, -4, 0, 29), Position = UDim2.fromOffset(2, (i - 1) * 34),
 			Text = name, Font = Enum.Font.Code, TextSize = 14, TextColor3 = grey, BackgroundColor3 = TAB_OFF, AutoButtonColor = false })
 	end
 	local function row(parent, y, h)
@@ -134,7 +137,7 @@ do
 			tabBtns[t].TextColor3 = t == name and ON_COL or grey
 			tabBtns[t].BackgroundColor3 = t == name and TAB_ON or TAB_OFF
 		end
-		panel.Size = UDim2.fromOffset(190, small and 22 or 50 + TAB_H[name])
+		panel.Size = UDim2.fromOffset(370, small and 22 or 440)
 	end
 	for _, t in ipairs(TABS) do
 		tabBtns[t].Activated:Connect(function() showTab(t) end)
@@ -275,7 +278,7 @@ do
 	local function openFx()
 		if fxPanel and fxPanel.Parent then fxPanel:Destroy() fxPanel = nil return end
 		fxPanel = new("Frame", gui, { Size = UDim2.fromOffset(190, 262),
-			Position = UDim2.new(panel.Position.X.Scale, panel.Position.X.Offset + 200, panel.Position.Y.Scale, panel.Position.Y.Offset),
+			Position = UDim2.new(panel.Position.X.Scale, panel.Position.X.Offset + 380, panel.Position.Y.Scale, panel.Position.Y.Offset),
 			BackgroundColor3 = Color3.fromRGB(15, 15, 17), BorderSizePixel = 1, BorderColor3 = Color3.fromRGB(55, 55, 60), Active = true })
 		local fbar = new("Frame", fxPanel, { Size = UDim2.new(1, 0, 0, 22), BackgroundColor3 = Color3.fromRGB(28, 28, 32), Active = true })
 		local ftitle = text("TextLabel", fbar, "vfx options", UDim2.new(1, -30, 1, 0), UDim2.fromOffset(8, 0))
