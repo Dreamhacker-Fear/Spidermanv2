@@ -1,6 +1,6 @@
 -- Spider-Man v35 modular loader
 -- Fetches and concatenates the source fragments in their original order.
-local BASE = "https://raw.githubusercontent.com/Dreamhacker-Fear/Spiderman/main/parts/"
+local BASE = "https://raw.githubusercontent.com/Dreamhacker-Fear/Spidermanv2/main/parts/"
 local FILES = {
     "01_engine.lua",
     "02_animation_config.lua",
