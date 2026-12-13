@@ -94,22 +94,38 @@ task.spawn(function()
         overlap.FilterType = Enum.RaycastFilterType.Exclude
         overlap.FilterDescendantsInstances = {character}
         local nearbyParts = workspace:GetPartBoundsInRadius(root.Position, RANGE, overlap)
-        for _, object in ipairs(nearbyParts) do
-            if object:IsA("BasePart") then
-                local name = string.lower(object.Name)
-                local hazardName = name:find("projectile", 1, true) or name:find("rocket", 1, true)
-                    or name:find("missile", 1, true) or name:find("fireball", 1, true)
-                    or name:find("spike", 1, true) or name:find("hazard", 1, true)
-                    or name:find("damage", 1, true) or name:find("bullet", 1, true)
-                if hazardName then
-                    local distance = (object.Position - root.Position).Magnitude
-                    if distance <= RANGE then
-                        local key = object:GetFullName()
-                        found[key] = true
-                        if not tracked[key] then
-                            tracked[key] = os.clock()
-                            addLog(string.format("NEARBY OBJECT: %s (%.0f studs)", key, distance), Color3.fromRGB(255, 190, 100))
+        local tokens = {"projectile", "rocket", "missile", "fireball", "spike", "hazard", "damage", "bullet", "orb", "laser"}
+        for _, part in ipairs(nearbyParts) do
+            if part:IsA("BasePart") then
+                local candidate = part
+                local ancestor = part.Parent
+                local hazard = nil
+                while ancestor and ancestor ~= workspace do
+                    local ancestorName = string.lower(ancestor.Name)
+                    for _, token in ipairs(tokens) do
+                        if string.find(ancestorName, token, 1, true) then
+                            hazard = ancestor
+                            break
                         end
+                    end
+                    if hazard then break end
+                    if ancestor:IsA("Model") then candidate = ancestor end
+                    ancestor = ancestor.Parent
+                end
+                if not hazard then
+                    local partName = string.lower(part.Name)
+                    for _, token in ipairs(tokens) do
+                        if string.find(partName, token, 1, true) then hazard = part break end
+                    end
+                end
+                if hazard then
+                    local distance = (part.Position - root.Position).Magnitude
+                    local key = hazard:GetFullName()
+                    found[key] = true
+                    if not tracked[key] then
+                        tracked[key] = os.clock()
+                        local velocity = part.AssemblyLinearVelocity.Magnitude
+                        addLog(string.format("NEARBY HAZARD: %s (%.0f studs, %.0f studs/s)", key, distance, velocity), Color3.fromRGB(255, 190, 100))
                     end
                 end
             end
@@ -118,7 +134,6 @@ task.spawn(function()
             if not found[key] then tracked[key] = nil end
         end
     end
-
     local function inventoryRemotes()
         local count, samples = 0, {}
         for _, object in ipairs(game:GetDescendants()) do
