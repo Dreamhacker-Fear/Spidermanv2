@@ -1870,8 +1870,10 @@
 			local c = Controller
 			if not c or c.Destroyed or state == "swinging" or state == "charging" then return end
 			local hrp = c.HRP
+			local camera = workspace.CurrentCamera
+			if not camera then return end
 			local res, best = nil, math.huge
-			local look = workspace.CurrentCamera.CFrame.LookVector
+			local look = camera.CFrame.LookVector
 			local ahead = Vector3.new(look.X, 0, look.Z)
 			ahead = ahead.Magnitude > 0.01 and ahead.Unit or hrp.CFrame.LookVector
 			-- lead the anchor along where you are already going, not only where the camera looks
