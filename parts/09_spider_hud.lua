@@ -1,6 +1,12 @@
 -- ===== SPIDER-MAN HUD =====
 do
  local cfg = _G.SpiderCfg
+ local env = (getgenv and getgenv()) or _G
+ local previous = env.SpiderHudRuntime
+ if previous then
+  if previous.connection then pcall(function() previous.connection:Disconnect() end) end
+  if previous.gui then pcall(function() previous.gui:Destroy() end) end
+ end
  local Players = game:GetService("Players")
  local RunService = game:GetService("RunService")
  local player = Players.LocalPlayer
@@ -23,11 +29,13 @@ do
  _G.SpiderHudSet=set
  set(cfg.spiderHud)
  local elapsed=0
- RunService.Heartbeat:Connect(function(dt)
+ local updateConnection = RunService.Heartbeat:Connect(function(dt)
+  if not gui or not gui.Parent then return end
   elapsed=elapsed+dt; if elapsed<0.12 then return end; elapsed=0
   local ch=player.Character; local root=ch and ch:FindFirstChild("HumanoidRootPart")
   local v=root and root.AssemblyLinearVelocity or Vector3.zero
   mode.Text="MODE  "..string.upper(tostring(_G.SpiderMode or "READY"))
   speed.Text=string.format("SPEED  %03d studs/s", math.floor(v.Magnitude+0.5))
  end)
+ env.SpiderHudRuntime = { gui = gui, connection = updateConnection }
 end
